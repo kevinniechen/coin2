@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every Minute Coin</title>
+<style>
+  :root {
+    --bg-1: #0b0d12;
+    --bg-2: #151a25;
+    --ink: #f4f1e8;
+    --muted: #8a8f9c;
+    --gold: #f6c453;
+    --gold-deep: #b78327;
+    --accent: #6ee7b7;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #1c2436 0%, var(--bg-1) 60%);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .wrap {
+    width: min(720px, 92vw);
+    text-align: center;
+    padding: 32px 16px;
+  }
+  h1 {
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin: 0 0 6px;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 28px;
+  }
+
+  .stage {
+    perspective: 1000px;
+    height: 260px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 18px;
+  }
+  .coin {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    transform-style: preserve-3d;
+    transition: transform 2.6s cubic-bezier(.2,.7,.2,1);
+    will-change: transform;
+  }
+  .face {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 800;
+    font-size: 38px;
+    letter-spacing: 2px;
+    color: #3a2a07;
+    background:
+      radial-gradient(circle at 30% 30%, #ffe69a 0%, var(--gold) 45%, var(--gold-deep) 100%);
+    box-shadow:
+      inset 0 0 0 6px rgba(0,0,0,0.08),
+      inset 0 0 30px rgba(0,0,0,0.18),
+      0 18px 40px rgba(0,0,0,0.45);
+    backface-visibility: hidden;
+  }
+  .face.heads { transform: rotateY(0deg); }
+  .face.tails { transform: rotateY(180deg); }
+  .face .ring {
+    position: absolute; inset: 10px;
+    border: 2px dashed rgba(58,42,7,0.35);
+    border-radius: 50%;
+  }
+
+  .result {
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin: 6px 0 4px;
+    min-height: 1.2em;
+  }
+  .result .h { color: var(--gold); }
+  .result .t { color: var(--accent); }
+
+  .timer {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+
+  .viewers {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+  }
+  .dots {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    transition: background .25s ease, transform .25s ease;
+  }
+  .dot.on {
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(110,231,183,0.7);
+    transform: scale(1.05);
+  }
+  .vlabel {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.4px;
+  }
+  .vcount {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .footer {
+    margin-top: 26px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .footer code {
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px; border-radius: 6px;
+  }
+
+  /* Flipping animation: spins around X (vertical flip) and lands on chosen face */
+  .coin.flip-heads { animation: flipH 2.4s cubic-bezier(.2,.7,.2,1) forwards; }
+  .coin.flip-tails { animation: flipT 2.4s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes flipH {
+    0%   { transform: rotateX(0deg) translateY(0); }
+    40%  { transform: rotateX(900deg) translateY(-40px); }
+    100% { transform: rotateX(1800deg) translateY(0); }   /* lands heads (0 mod 360) */
+  }
+  @keyframes flipT {
+    0%   { transform: rotateX(0deg) translateY(0); }
+    40%  { transform: rotateX(900deg) translateY(-40px); }
+    100% { transform: rotateX(1980deg) translateY(0); }   /* lands tails (180 mod 360) */
+  }
+  .coin .back { transform: rotateX(180deg); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Every Minute, A Coin Flips</h1>
+    <p class="sub">Synchronized worldwide. Same flip for everyone watching.</p>
+
+    <div class="stage">
+      <div id="coin" class="coin">
+        <div class="face heads">HEADS<div class="ring"></div></div>
+        <div class="face tails back">TAILS<div class="ring"></div></div>
+      </div>
+    </div>
+
+    <div id="result" class="result">&nbsp;</div>
+    <div id="timer" class="timer">Next flip in —</div>
+
+    <div class="viewers">
+      <span class="vlabel">Watching now</span>
+      <span id="dots" class="dots" aria-hidden="true"></span>
+      <span><span id="vcount" class="vcount">1</span><span class="vlabel"> / 10+</span></span>
+    </div>
+
+    <div class="footer">
+      Flip is deterministic on UTC minute · presence via public MQTT
+    </div>
+  </div>
+
+<script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+<script>
+(() => {
+  // ---------- Deterministic coin flip per UTC minute ----------
+  // Hash the minute index so consecutive minutes don't alternate predictably.
+  function flipForMinute(minuteIndex) {
+    // xmur3 -> mulberry32 (simple, deterministic, well-distributed)
+    let h = 2166136261 ^ minuteIndex;
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    // bit 0 of high-quality hash
+    return (h & 1) === 0 ? "HEADS" : "TAILS";
+  }
+
+  const coinEl = document.getElementById("coin");
+  const resultEl = document.getElementById("result");
+  const timerEl = document.getElementById("timer");
+
+  let lastMinute = -1;
+  let animating = false;
+
+  function showStaticResult(side) {
+    coinEl.classList.remove("flip-heads", "flip-tails");
+    // Force the coin face to show the correct side without animation
+    coinEl.style.transform = side === "HEADS" ? "rotateX(0deg)" : "rotateX(180deg)";
+    resultEl.innerHTML = side === "HEADS"
+      ? '<span class="h">HEADS</span>'
+      : '<span class="t">TAILS</span>';
+  }
+
+  function animateFlip(side) {
+    animating = true;
+    resultEl.innerHTML = "&nbsp;";
+    coinEl.style.transform = "";
+    coinEl.classList.remove("flip-heads", "flip-tails");
+    // reflow
+    void coinEl.offsetWidth;
+    coinEl.classList.add(side === "HEADS" ? "flip-heads" : "flip-tails");
+    setTimeout(() => {
+      resultEl.innerHTML = side === "HEADS"
+        ? '<span class="h">HEADS</span>'
+        : '<span class="t">TAILS</span>';
+      animating = false;
+    }, 2400);
+  }
+
+  function tick() {
+    const now = Date.now();
+    const minute = Math.floor(now / 60000);
+    const msIntoMinute = now % 60000;
+    const msToNext = 60000 - msIntoMinute;
+
+    if (lastMinute === -1) {
+      // First load: show current minute's result without animation
+      showStaticResult(flipForMinute(minute));
+      lastMinute = minute;
+    } else if (minute !== lastMinute) {
+      animateFlip(flipForMinute(minute));
+      lastMinute = minute;
+    }
+
+    const s = Math.ceil(msToNext / 1000);
+    timerEl.textContent = `Next flip in ${s}s`;
+  }
+
+  tick();
+  setInterval(tick, 250);
+
+  // ---------- Presence via public MQTT broker ----------
+  const dotsEl = document.getElementById("dots");
+  const vcountEl = document.getElementById("vcount");
+  const MAX_DOTS = 10;
+  for (let i = 0; i < MAX_DOTS; i++) {
+    const d = document.createElement("span");
+    d.className = "dot";
+    dotsEl.appendChild(d);
+  }
+  function renderDots(n) {
+    const dots = dotsEl.children;
+    const lit = Math.min(n, MAX_DOTS);
+    for (let i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle("on", i < lit);
+    }
+    vcountEl.textContent = n;
+  }
+  renderDots(1);
+
+  const myId = Math.random().toString(36).slice(2, 10);
+  const TOPIC = "coin2-kevchn-watchers/v1/heartbeat";
+  const HEARTBEAT_MS = 4000;
+  const TIMEOUT_MS = 12000;
+  const seen = new Map(); // id -> lastSeen ms
+
+  function refresh() {
+    const cutoff = Date.now() - TIMEOUT_MS;
+    for (const [id, t] of seen) if (t < cutoff) seen.delete(id);
+    seen.set(myId, Date.now()); // always count self
+    renderDots(seen.size);
+  }
+  setInterval(refresh, 1000);
+
+  try {
+    const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+      clientId: "coin2-" + myId + "-" + Date.now(),
+      reconnectPeriod: 3000,
+      clean: true,
+    });
+    client.on("connect", () => {
+      client.subscribe(TOPIC);
+      const beat = () => {
+        try { client.publish(TOPIC, JSON.stringify({ id: myId, t: Date.now() })); } catch (_) {}
+      };
+      beat();
+      setInterval(beat, HEARTBEAT_MS);
+    });
+    client.on("message", (_topic, payload) => {
+      try {
+        const msg = JSON.parse(payload.toString());
+        if (msg && typeof msg.id === "string") {
+          seen.set(msg.id, Date.now());
+          renderDots(seen.size);
+        }
+      } catch (_) {}
+    });
+  } catch (e) {
+    // If MQTT fails, presence will just show "1"
+    console.warn("presence unavailable", e);
+  }
+})();
+</script>
+</body>
+</html>
