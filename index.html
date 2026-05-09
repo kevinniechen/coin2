@@ -53,7 +53,6 @@
     width: 200px;
     height: 200px;
     transform-style: preserve-3d;
-    transition: transform 2.6s cubic-bezier(.2,.7,.2,1);
     will-change: transform;
   }
   .face {
@@ -142,19 +141,7 @@
     padding: 1px 6px; border-radius: 6px;
   }
 
-  /* Flipping animation: spins around X (vertical flip) and lands on chosen face */
-  .coin.flip-heads { animation: flipH 2.4s cubic-bezier(.2,.7,.2,1) forwards; }
-  .coin.flip-tails { animation: flipT 2.4s cubic-bezier(.2,.7,.2,1) forwards; }
-  @keyframes flipH {
-    0%   { transform: rotateX(0deg) translateY(0); }
-    40%  { transform: rotateX(900deg) translateY(-40px); }
-    100% { transform: rotateX(1800deg) translateY(0); }   /* lands heads (0 mod 360) */
-  }
-  @keyframes flipT {
-    0%   { transform: rotateX(0deg) translateY(0); }
-    40%  { transform: rotateX(900deg) translateY(-40px); }
-    100% { transform: rotateX(1980deg) translateY(0); }   /* lands tails (180 mod 360) */
-  }
+  /* Flip motion is driven by requestAnimationFrame for one continuous easing curve. */
   .coin .back { transform: rotateX(180deg); }
 </style>
 </head>
@@ -205,11 +192,15 @@
 
   let lastMinute = -1;
   let animating = false;
+  // Tracks the visible face so the next flip starts from the right side.
+  let currentSide = "HEADS";
+  let flipFrame = null;
 
   function showStaticResult(side) {
-    coinEl.classList.remove("flip-heads", "flip-tails");
+    if (flipFrame) cancelAnimationFrame(flipFrame);
     // Force the coin face to show the correct side without animation
     coinEl.style.transform = side === "HEADS" ? "rotateX(0deg)" : "rotateX(180deg)";
+    currentSide = side;
     resultEl.innerHTML = side === "HEADS"
       ? '<span class="h">HEADS</span>'
       : '<span class="t">TAILS</span>';
@@ -218,17 +209,44 @@
   function animateFlip(side) {
     animating = true;
     resultEl.innerHTML = "&nbsp;";
-    coinEl.style.transform = "";
-    coinEl.classList.remove("flip-heads", "flip-tails");
-    // reflow
-    void coinEl.offsetWidth;
-    coinEl.classList.add(side === "HEADS" ? "flip-heads" : "flip-tails");
-    setTimeout(() => {
+
+    if (flipFrame) cancelAnimationFrame(flipFrame);
+
+    const duration = 1800;
+    // Four full spins, plus a half spin when the result changes sides.
+    const startAngle = currentSide === "HEADS" ? 0 : 180;
+    const endAngle = 1440 + (side === "HEADS" ? 0 : 180);
+    const startTime = performance.now();
+
+    // Fast at the start, then smoothly slows into the landing face.
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function frame(now) {
+      const t = Math.min((now - startTime) / duration, 1);
+      const eased = easeOutCubic(t);
+      const angle = startAngle + (endAngle - startAngle) * eased;
+      // One simple hop: up at mid-flip, back down at the end.
+      const lift = Math.sin(t * Math.PI) * -42;
+
+      coinEl.style.transform = `translateY(${lift}px) rotateX(${angle}deg)`;
+
+      if (t < 1) {
+        flipFrame = requestAnimationFrame(frame);
+        return;
+      }
+
+      currentSide = side;
+      flipFrame = null;
+      coinEl.style.transform = side === "HEADS" ? "rotateX(0deg)" : "rotateX(180deg)";
       resultEl.innerHTML = side === "HEADS"
         ? '<span class="h">HEADS</span>'
         : '<span class="t">TAILS</span>';
       animating = false;
-    }, 2400);
+    }
+
+    flipFrame = requestAnimationFrame(frame);
   }
 
   function tick() {
